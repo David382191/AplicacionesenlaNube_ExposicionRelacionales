@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>CRUD Secretaria</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 20px auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            text-align: left;
+        }
+        form {
+            margin-bottom: 30px;
+        }
+        input {
+            padding: 6px;
+            margin: 5px;
+        }
+        .btn {
+            padding: 6px 12px;
+            cursor: pointer;
+        }
+        .edit-btn { background-color: #90caf9; }
+        .del-btn { background-color: #ef9a9a; }
+    </style>
+</head>
+<body>
+
+    <h1>CRUD de Secretarias</h1>
+
+    <!-- FORMULARIO PARA AGREGAR O EDITAR -->
+    <h2 id="form-title">Registrar Secretaria</h2>
+
+    <form id="form-secretaria">
+        <input type="text" id="cedula" placeholder="Cédula" required>
+        <input type="text" id="nombre" placeholder="Nombre" required>
+        <input type="text" id="apellido" placeholder="Apellido" required>
+        <input type="text" id="usuario" placeholder="Usuario" required>
+        <input type="password" id="contrasena" placeholder="Contraseña" required>
+        <input type="text" id="telefono" placeholder="Teléfono">
+        <button type="submit" class="btn">Guardar</button>
+    </form>
+
+    <!-- TABLA CON LA LISTA -->
+    <table>
+        <thead>
+            <tr>
+                <th>Cédula</th>
+                <th>Nombre</th>
+                <th>Usuario</th>
+                <th>Teléfono</th>
+                <th>Acción</th>
+            </tr>
+        </thead>
+        <tbody id="tabla-secretarias"></tbody>
+    </table>
+
+    <script>
+        // Carga inicial
+        document.addEventListener("DOMContentLoaded", cargarSecretarias);
+
+        // Form submit
+        document.getElementById("form-secretaria").addEventListener("submit", function(e) {
+            e.preventDefault();
+
+            const data = {
+                cedula: document.getElementById("cedula").value,
+                nombre: document.getElementById("nombre").value,
+                apellido: document.getElementById("apellido").value,
+                usuario: document.getElementById("usuario").value,
+                contrasena: document.getElementById("contrasena").value,
+                telefono: document.getElementById("telefono").value
+            };
+
+            fetch("/crear", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(data)
+            })
+            .then(r => r.json())
+            .then(() => location.reload());
+        });
+
+        // Obtener lista
+        function cargarSecretarias() {
+            fetch("/listar")
+                .then(r => r.json())
+                .then(data => {
+                    const tbody = document.getElementById("tabla-secretarias");
+                    tbody.innerHTML = "";
+
+                    data.forEach(s => {
+                        const row = `
+                            <tr>
+                                <td>${s.CEDULA}</td>
+                                <td>${s.Nombre} ${s.Apellido}</td>
+                                <td>${s.Usuario}</td>
+                                <td>${s.Telefono || ""}</td>
+                                <td>
+                                    <button class="btn edit-btn" onclick="editar('${s.CEDULA}')">Editar</button>
+                                    <button class="btn del-btn" onclick="eliminar('${s.CEDULA}')">Eliminar</button>
+                                </td>
+                            </tr>`;
+                        tbody.innerHTML += row;
+                    });
+                });
+        }
+
+        function editar(ced) {
+            fetch(`/obtener/${ced}`)
+                .then(r => r.json())
+                .then(s => {
+                    document.getElementById("cedula").value = s.CEDULA;
+                    document.getElementById("nombre").value = s.Nombre;
+                    document.getElementById("apellido").value = s.Apellido;
+                    document.getElementById("usuario").value = s.Usuario;
+                    document.getElementById("telefono").value = s.Telefono;
+                    document.getElementById("contrasena").value = "";
+
+                    document.getElementById("form-title").innerText = "Editar Secretaria";
+                });
+        }
+
+        function eliminar(ced) {
+            fetch(`/eliminar/${ced}`, { method: "DELETE" })
+                .then(r => r.json())
+                .then(() => location.reload());
+        }
+    </script>
+
+</body>
+</html>
